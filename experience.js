@@ -132,7 +132,7 @@
   function companionLetter() {
     const memory=C.recollection(scopedMemories())?.memory;
     const tone=state.personality==='好奇冒险'?'还想和你发现更多小小的新鲜事。':state.personality==='安静陪伴'?'不必安排什么，安静待在一起也很好。':'普通的日子，也值得被温柔收好。';
-    modal(`${doll()}的一封小来信`,`<p class="view-note">根据你保存的回忆和性格，用本地文案写成。</p><div class="letter">${memory?`翻到 ${dateLabel(memory.date)} 的「${escapeHTML(memory.title)}」，又想起了我们的那一天。<br><br>`:'我们的故事，随时都可以开始。<br><br>'}${tone}<small>陪着你的 ${doll()} ♡</small></div>${memory?`<button class="outline-button full-width" data-action="memory" data-id="${escapeHTML(memory.id)}">翻开提到的这份回忆</button>`:''}<button class="primary full-width" data-action="close">收好这份温柔</button>`);
+    modal(`${doll()}的一封小来信`,`<p class="view-note">根据你保存的回忆和性格，用本地文案写成。</p><div class="letter">${memory?`翻到 ${dateLabel(memory.date)} 的「<span data-i18n-user>${escapeHTML(memory.title)}</span>」，又想起了我们的那一天。<br><br>`:'我们的故事，随时都可以开始。<br><br>'}${tone}<small>陪着你的 ${doll()} ♡</small></div>${memory?`<button class="outline-button full-width" data-action="memory" data-id="${escapeHTML(memory.id)}">翻开提到的这份回忆</button>`:''}<button class="primary full-width" data-action="close">收好这份温柔</button>`);
   }
   render=function(focus=false) {
     baseRender(focus);
@@ -152,7 +152,7 @@
       $('#native-route-panel').insertAdjacentHTML('afterend','<button class="text-button danger" data-experience="discard-trip">舍弃这段未保存的旅程</button>');
     }
     if(page==='profile') {
-      $('.profile-grid').insertAdjacentHTML('afterend',`<section class="settings-card memory-tools"><h3>回忆有退路，也能带走</h3><div class="setting-row"><span>回收站<small>${state.trash.length} 份回忆，保留到你主动清理</small></span><button class="text-button" data-experience="trash">打开</button></div><div class="setting-row"><span>草稿<small>${state.draft?'有一段没写完的小故事':'暂时没有未完成的故事'}</small></span>${state.draft?'<button class="text-button" data-experience="resume-draft">继续写</button>':''}</div><p class="view-note">${state.lastBackup?`最近一次导出：${escapeHTML(new Date(state.lastBackup).toLocaleString('zh-CN'))}`:'还没有导出备份，换手机前记得带走我们的回忆。'}<br>本机存储未做应用层加密；卸载或清除数据会移除回忆。</p></section>`);
+      $('.profile-grid').insertAdjacentHTML('afterend',`<section class="settings-card memory-tools"><h3>回忆有退路，也能带走</h3><div class="setting-row"><span>回收站<small>${state.trash.length} 份回忆，保留到你主动清理</small></span><button class="text-button" data-experience="trash">打开</button></div><div class="setting-row"><span>草稿<small>${state.draft?'有一段没写完的小故事':'暂时没有未完成的故事'}</small></span>${state.draft?'<button class="text-button" data-experience="resume-draft">继续写</button>':''}</div><p class="view-note">${state.lastBackup?`最近一次导出：${escapeHTML(new Date(state.lastBackup).toLocaleString(I18n.locale()))}`:'还没有导出备份，换手机前记得带走我们的回忆。'}<br>本机存储未做应用层加密；卸载或清除数据会移除回忆。</p></section>`);
       const quiet=$('[data-action="toggle-quiet"]')?.closest('.setting-row').querySelector('small');if(quiet)quiet.textContent='开启后首页不显示记录邀请；始终没有断签惩罚';
       const restoreNote=$('[data-action="restore"]')?.closest('.setting-row').querySelector('small');if(restoreNote)restoreNote.textContent='先预览，再选择合并或替换';
     }
@@ -202,7 +202,7 @@
       if(!fields.title.trim()&&!fields.note.trim()&&!uploadedPhoto){toast('选一张照片，或写下标题、小事中的任意一项就好');return;}
       const existing=state.memories.find(m=>m.id===form.dataset.id);
       if(!existing&&state.memories.length+state.trash.length>=500){toast('最多保存 500 份回忆，请先导出备份并整理');return;}
-      const m={id:existing?.id||uid(),dollId:fields.dollId,photos:[...uploadedPhotos],title:fields.title.trim()||`${fields.date} 的小小日常`,date:fields.date,place:fields.place.trim(),tag:fields.tag,note:fields.note.trim(),image:uploadedPhoto,city:fields.city.trim(),mood:fields.mood,template:fields.template||'cream',favorite:!!existing?.favorite,track:form.dataset.trip==='true'?(window.xinzaiPendingTrack||null):(existing?.track||null)};
+      const m={id:existing?.id||uid(),dollId:fields.dollId,photos:[...uploadedPhotos],title:fields.title.trim()||(I18n.language()==='en'?`Little moments · ${fields.date}`:`${fields.date} 的小小日常`),date:fields.date,place:fields.place.trim(),tag:fields.tag,note:fields.note.trim(),image:uploadedPhoto,city:fields.city.trim(),mood:fields.mood,template:fields.template||'cream',favorite:!!existing?.favorite,track:form.dataset.trip==='true'?(window.xinzaiPendingTrack||null):(existing?.track||null)};
       if(!commit(()=>{state.memories=C.sorted([...state.memories.filter(x=>x.id!==m.id),m]);state.draft=null;if(!state.dolls.find(d=>d.id===m.dollId)?.archived)Library.activate(m.dollId);if(form.dataset.trip==='true')state.trip=null;}))return;
       form.dataset.committed='true';window.xinzaiPendingTrack=null;closeModal();query='';cityFilter='';moodFilter='';memoryMode='all';go('memories');
       toast('收好啦，又多了一段我们的故事 ♡');if(fields.makeCard==='on')openMemory(m.id);

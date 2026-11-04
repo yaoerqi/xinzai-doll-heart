@@ -4,7 +4,10 @@ android/local.properties
 android/app/build/
 android/app/src/main/assets/www/
 output/
+tmp/
+/糖心样机.docx
 node_modules/
+__pycache__/
 .idea/
 .vscode/
 .env

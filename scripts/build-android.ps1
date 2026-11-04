@@ -13,7 +13,7 @@ foreach ($required in @($sourceAndroidJar,(Join-Path $buildTools 'aapt2.exe'),(J
     if (!(Test-Path -LiteralPath $required)) { throw "Missing build dependency: $required. See docs/安卓迁移与安装说明.md" }
 }
 New-Item -ItemType Directory -Force -Path $build,$main,(Join-Path $build 'gen'),(Join-Path $build 'classes'),(Join-Path $build 'dex'),$webAssets | Out-Null
-foreach ($name in @('index.html','app.js','styles.css','native.js','mobile.js','mobile.css','memory-core.js','experience.js','experience.css','sync-core.js','library.js','album.js','cloud.js','library.css')) { Copy-Item -LiteralPath (Join-Path $projectRoot $name) -Destination $webAssets -Force }
+foreach ($name in @('index.html','app.js','styles.css','native.js','mobile.js','mobile.css','memory-core.js','experience.js','experience.css','sync-core.js','library.js','album.js','cloud.js','library.css','i18n-en.js','i18n.js','language.js','language.css')) { Copy-Item -LiteralPath (Join-Path $projectRoot $name) -Destination $webAssets -Force }
 Copy-Item -LiteralPath (Join-Path $projectRoot 'assets') -Destination $webAssets -Recurse -Force
 Get-ChildItem -LiteralPath $sourceMain | Copy-Item -Destination $main -Recurse -Force
 Copy-Item -LiteralPath $sourceAndroidJar -Destination $androidJar -Force

@@ -15,7 +15,7 @@ android {
 }
 
 tasks.register('syncWebAssets', Copy) {
-    from('../../') { include 'index.html', 'app.js', 'styles.css', 'native.js', 'mobile.js', 'mobile.css', 'memory-core.js', 'experience.js', 'experience.css', 'sync-core.js', 'library.js', 'album.js', 'cloud.js', 'library.css'; include 'assets/**' }
+    from('../../') { include 'index.html', 'app.js', 'styles.css', 'native.js', 'mobile.js', 'mobile.css', 'memory-core.js', 'experience.js', 'experience.css', 'sync-core.js', 'library.js', 'album.js', 'cloud.js', 'library.css', 'i18n-en.js', 'i18n.js', 'language.js', 'language.css'; include 'assets/**' }
     into 'src/main/assets/www'
 }
 tasks.named('preBuild').configure { dependsOn 'syncWebAssets' }

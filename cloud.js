@@ -16,7 +16,7 @@
     }finally{if(action==='cloudLogout'){browserSession=null;sessionStorage.removeItem('xinzai-cloud-session');}}
   }
   function bound(){return session.connected&&state.cloud?.accountId===session.account?.id&&state.cloud?.endpoint===session.endpoint;}
-  function description(){if(busy)return '正在合并回忆与照片…';if(lastError)return lastError;if(!bound())return '尚未连接 · 回忆保存在本机';return (state.cloud.auto?'自动同步已开启':'自动同步已暂停')+(state.cloud.lastSync?' · 上次 '+new Date(state.cloud.lastSync).toLocaleString('zh-CN'):' · 等待首次同步');}
+  function description(){if(busy)return '正在合并回忆与照片…';if(lastError)return lastError;if(!bound())return '尚未连接 · 回忆保存在本机';return (state.cloud.auto?'自动同步已开启':'自动同步已暂停')+(state.cloud.lastSync?' · 上次 '+new Date(state.cloud.lastSync).toLocaleString(I18n.locale()):' · 等待首次同步');}
   function status(){document.querySelectorAll('[data-cloud-status]').forEach(el=>el.textContent=description());document.querySelectorAll('[data-cloud="sync"]').forEach(el=>el.disabled=busy);}
   function panel(){
     if(bound())modal('把回忆带到另一部手机',`<div id="cloud-panel"><p><strong>${escapeHTML(session.account.username)}</strong><br><small>${escapeHTML(session.endpoint)}</small></p><p data-cloud-status role="status">${escapeHTML(description())}</p><p>同步这个账号下的所有娃娃、已保存回忆、照片与路线。草稿和未完成的旅程只留在本机。编辑结束后、App 在前台且联网时会尝试同步。</p><button class="primary full-width" data-cloud="sync" ${busy?'disabled':''}>立即同步</button><label class="cloud-consent"><input id="cloud-auto" type="checkbox" ${state.cloud.auto?'checked':''}>联网时自动同步</label><button class="text-button" data-cloud="logout">退出云账号</button><p class="form-note">退出后本机和云端的回忆都会保留。自动同步失败时可以稍后重试。</p></div>`);

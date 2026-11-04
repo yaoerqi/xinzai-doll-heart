@@ -1,0 +1,9 @@
+{$XINZAI_WEB_DOMAIN} {
+    root * /srv
+    encode zstd gzip
+
+    @documents path / /index.html /designs/ /designs/index.html
+    header @documents Cache-Control "no-cache"
+
+    file_server
+}

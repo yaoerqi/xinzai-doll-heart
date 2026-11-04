@@ -16,6 +16,7 @@
 
 ## 已实现
 
+- 简体中文／English 界面切换：在「我的 → 设置 → 语言」选择，立即生效并在本机记住。娃娃名字、回忆正文、地点、照片和草稿保持原样，筛选项保留原有数据值；新生成的英文草稿及回忆卡标签也使用所选语言。
 - 娃娃名字、生日、陪伴性格，首次使用引导。
 - 照片回忆的新建、编辑、删除、搜索与日历回看；心情、城市、奶油／粉色／票根模板。
 - 从已保存城市生成护照印章，基于本地回忆的轻陪伴文案。
@@ -68,6 +69,10 @@ npm start
 ```
 
 打开 <http://127.0.0.1:4173>。服务仅监听本机。语法检查运行 `npm run check`，数据规则回归检查运行 `npm test`。
+
+网页静态发布：安装 Python 3.9+ 与 Pillow，然后运行 `python scripts/build-public-site.py`，使用 `output/心仔静态托管上传包.zip` 更新静态托管项目。外壳图库源文件保存在 `designs/`，不会依赖本机生成目录。国内访问与上码上传步骤见 [国内网络发布说明](docs/国内网络发布说明.md)。二维码生成脚本另外需要 `qrcode`、`zxing-cpp` 和 Windows 中文字体；公开网址验证通过后再运行。
+
+语言切换回归：在 Playwright 可用且本地预览服务运行的环境中执行 `node tests/language.browser.cjs`，验证设置入口、语言持久化、中英文往返、草稿与用户内容保留、筛选选项值以及免费托管标识下的手机导航。
 
 浏览器端到端检查：在 Playwright 可用的环境中，先启动预览服务，再运行 `node tests/experience.browser.cjs` 和 `node tests/android-ui.browser.cjs`；新功能检查运行 `node tests/library-cloud.browser.cjs`，会启动临时服务并模拟两台设备，验证实际 HTTP 同步、冲突和多图。后者使用模拟原生桥接验证安卓界面逻辑，不代替真机 GPS／BLE 测试。脚本默认使用本机 Edge，无需给应用增加 npm 运行依赖。
 
