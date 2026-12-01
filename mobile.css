@@ -3,6 +3,36 @@
 
 .memory-paper{height:100%;min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#eeecdf;color:#b59a88}.memory-paper>span{font-size:58px}.memory-paper>small{font-size:11px;letter-spacing:2px}
 
+/* Keep position provenance close to the task, with details one tap away. */
+.location-context{margin:0 0 22px;padding:18px 20px;border:1px solid #dce1d0;border-radius:16px;background:#f0f2e8;line-height:1.7;color:var(--ink)}
+.location-context>div{display:flex;align-items:center;gap:9px;font-size:16px}
+.location-context .icon{color:var(--sage);flex-shrink:0}
+.location-context>p{margin:8px 0 3px;font-size:16px;color:#6b735f}
+.location-context .text-button{min-height:40px;font-size:14px}
+.device-guides{display:flex;gap:10px;margin-top:18px}
+.device-guides>*{flex:1;min-width:0;min-height:44px;font-size:14px}
+.device-source-note,.route-source-note{font-size:14px;line-height:1.8;color:#6d7662;margin:14px 0}
+.location-source-guide{display:grid;gap:12px}
+.location-source-guide>section{padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:#fcfaf4}
+.location-source-guide h3{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:500;margin:0 0 8px;color:var(--sage)}
+.location-source-guide p,.mount-intro,.mount-steps p,.mount-check li,.source-summary p{font-size:16px;line-height:1.8}
+.location-source-guide p{margin:7px 0 0;color:#786e60}
+.mount-intro{margin:0 0 16px;color:#786e60}
+.mount-steps{padding-left:24px;margin:0}
+.mount-steps>li{padding-left:5px;margin-bottom:17px}
+.mount-steps strong{font-size:16px;font-weight:500;color:var(--sage)}
+.mount-steps p{margin:6px 0;color:#786e60}
+.mount-check{padding:16px 18px;background:#edf1e6;border-radius:14px;margin:18px 0}
+.mount-check h3{margin:0 0 9px;font-size:16px;font-weight:500}
+.mount-check ul{padding-left:20px;margin:0;color:#6b735f}
+.source-summary{padding:12px 16px;border-radius:12px;background:#f0f2e8;margin:14px 0}
+.source-summary p{margin:6px 0;color:#6b735f}
+.source-summary strong{font-weight:500}
+.trip-companion{font-size:16px;line-height:1.7;color:var(--sage)}
+#trip-source-help,[data-location-source="manual"]{font-size:14px;line-height:1.8}
+.native-android .location-context .text-button,.native-android .device-guides .outline-button{font-size:14px}
+@media(max-width:420px){.location-context{padding:16px}.device-guides{flex-direction:column}}
+
 /* Leave the hosting provider's visible badge clear of our mobile controls. */
 @media(max-width:650px){
   body:has([data-shangma-branding="free"]) .sidebar{bottom:80px}

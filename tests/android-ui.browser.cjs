@@ -21,6 +21,7 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
  await page.locator('#navigation [data-page="journey"]').click();
  await page.getByText('位置已过期',{exact:false}).waitFor();
  await page.locator('[data-mobile="finish"]').click();await page.locator('[name="note"]').fill('一起走过的路');await page.locator('[name="makeCard"]').check();await page.locator('#memory-form [type="submit"]').click();
+ await page.locator('#saved-memory-status').waitFor();await page.locator('.album-owner').waitFor();
  await page.locator('[data-mobile="saved-route"]').waitFor();
  assert.equal(await page.evaluate(()=>JSON.parse(XinZaiAndroid.loadState()).memories[0].track.points.length),1);
  await page.locator('[data-action="close"]').click();await page.locator('#navigation [data-page="home"]').click();

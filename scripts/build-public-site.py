@@ -4,6 +4,9 @@ from PIL import Image
 import argparse, hashlib, json, re, shutil, zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+web_version=json.loads((ROOT/'package.json').read_text(encoding='utf-8'))['version']
+if not re.fullmatch(r'[0-9A-Za-z.-]+',web_version):
+    raise SystemExit('网页版本号格式不正确。')
 parser = argparse.ArgumentParser()
 parser.add_argument('--output', default='output/web-cn')
 args = parser.parse_args()
@@ -42,6 +45,8 @@ for filename in files:
     if filename == 'index.html' and designs.is_dir():
         data=data.replace('<footer class="page-footer"><span>每一个小小的瞬间，都值得被珍藏。</span>',
             '<footer class="page-footer"><a href="designs/" style="color:inherit">糖心外壳设计</a>')
+    if filename == 'index.html':
+        data=re.sub(r'((?:src|href)="[^"?]+\.(?:js|css))(")',lambda m:m[1]+'?v='+web_version+m[2],data)
     (public/filename).write_text(data, encoding='utf-8')
 for stem in ['doll-hero','doll-cafe']:
     optimize(ROOT/'assets'/f'{stem}.png',public/'assets'/f'{stem}.webp')
@@ -75,7 +80,7 @@ for name in ['Caddyfile','compose.yaml','.env.example','start.sh']:
     '域名若使用中国大陆节点，先按所选平台完成备案；香港节点按平台规则配置。\n'
     '新旧域名的浏览器存储不互通；已有个人回忆先从旧网站导出备份，再到新网站导入。\n'
     '这是网页体验版，安卓BLE和定位能力仍由安卓App提供。云同步服务尚需另行部署。\n',encoding='utf-8')
-report={'status':'ready_for_deployment_not_published','media':media,
+report={'status':'ready_for_deployment_not_published','version':web_version,'media':media,
         'before_media_bytes':sum(x['before'] for x in media),
         'after_media_bytes':sum(x['after'] for x in media),
         'files':[str(p.relative_to(public)).replace('\\','/') for p in public.rglob('*') if p.is_file()],

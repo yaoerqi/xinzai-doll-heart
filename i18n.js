@@ -14,6 +14,7 @@
     [/^(.+)在你身边$/, (_, name) => `${name} is by your side`],
     [/^(.+)和我的小世界$/, (_, name) => `My little world with ${name}`],
     [/^(.+)的心脏$/, (_, name) => `${name}'s heart`],
+    [/^(.+)的头像$/, (_, name) => `${name}'s portrait`],
     [/^(.+)的一封小来信$/, (_, name) => `A little letter from ${name}`],
     [/^查看(.+)的来信$/, (_, name) => `Read ${name}'s letter`],
     [/^(.+)有一句悄悄话想对你说$/, (_, name) => `${name} has a little secret to share`],

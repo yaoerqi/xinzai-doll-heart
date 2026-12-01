@@ -14,10 +14,32 @@ function heartStatus(device=nativeDevice) {
 }
 function cities() { return [...new Set(scopedMemories().map(m => m.city).filter(Boolean))]; }
 
+function positionSourceHelp(source) {
+  return source==='hardware'
+    ? '记录的是糖心设备所在的位置。请把糖心固定在娃娃身上；装在包上时，记录的是包的位置。'
+    : source==='phone'
+      ? '记录的是手机所在的位置。请带着手机和娃娃一起出门；手机与娃娃分开后，路线不能代表娃娃的位置。'
+      : '地点由你填写，不是设备测得的位置；不会因此生成真实路线。';
+}
+function journeyLocationContext() {
+  return `<section class="location-context" id="journey-location-context"><div>${icon('pin')}<strong>${nativeApp?'主动开始，才保存本次路线':'网页版 · 手动记录出游'}</strong></div><p>${nativeApp?'可选择糖心设备位置或手机位置。手填的地点名称是备注，不会改变采集到的路线。':'这里保留你填写的地点、照片和故事，不会调用真实GPS；地图上的标记只用于展示回忆。'}</p><button type="button" class="text-button" data-mobile="location-guide">位置来自哪里</button></section>`;
+}
+function leaveDeviceDiscovery() {
+  if(nativeApp&&activeNativeModal==='device')requestNative('bleStop').catch(()=>{});
+}
+function locationGuide() {
+  leaveDeviceDiscovery();
+  modal('这份位置，从哪里来',`<div class="location-source-guide"><section><h3>${icon('book')}手填地点</h3><p>你在回忆里填写的地点和城市，是自己确认的文字，不是卫星定位或自动识别的地址。</p></section><section><h3>${icon('pin')}手机位置</h3><p>在安卓App选择手机定位，并主动开始旅程后，记录手机的路线；暂停或结束后不再保存新点。</p></section><section><h3>${icon('heart')}糖心设备位置</h3><p>在安卓App连接糖心并开始旅程后，设备通过卫星获取位置，再用蓝牙传给手机。连接设备只显示实时状态，不会自动保存旅程。</p><p>糖心装在娃娃身上，才适合作为娃娃同行的记录；装在包上时是包的位置。糖心与娃娃分开后，不能把设备路线当成娃娃路线。</p></section></div><div class="notice-box">${nativeApp?'糖心无有效定位或蓝牙断开时保留路线缺口，不补画未记录的路。':'当前网页只演示出游流程，不会采集真实GPS或连接糖心。真实路线需在安卓App主动开启。'}</div><p class="view-note">结束旅程后，把路线与选好的照片保存到相应娃娃的回忆中。照片需要你选择加入，不会自动扫描相册，也不会自动按拍摄地点匹配路线。</p><button type="button" class="outline-button full-width" data-mobile="mount-guide">怎么装到娃娃上</button>`);activeNativeModal='location-guide';
+}
+function mountGuide() {
+  leaveDeviceDiscovery();
+  modal('让糖心稳稳陪着娃娃',`<p class="mount-intro">先用可拆的小布袋或绑带固定，换衣服、换娃娃时都能取下来。</p><ol class="mount-steps"><li><strong>先装进独立小袋</strong><p>使用有袋口的小布袋或软质收纳套，把完整装置包住；固定带连接小袋，不直接缠压电池。</p></li><li><strong>固定在娃衣内侧或背带上</strong><p>用可拆绑带或魔术贴固定小袋。确认衣物能承重、装置不下坠，不用别针穿刺装置或电池区域。</p></li><li><strong>留好天线和拆卸空间</strong><p>不要挤压电池或天线，不让金属遮住天线一面。换衣服、换娃娃或充电前，先把整个装置取下来。</p></li></ol><div class="mount-check"><h3>外出前，先用自己的娃娃试一遍</h3><ul><li>轻晃和翻转后，小袋不滑动、装置不掉出。</li><li>拉扯衣物时，不会带动或夹住连接线。</li><li>能轻松取下，重新装回后仍然稳固。</li></ul></div><p class="view-note">这是样机安装建议，尚未完成实物安装与晃动测试。固定不稳时先调整，再带出门试用。</p><button type="button" class="text-button" data-mobile="location-guide">看看设备和娃娃分开后会记录什么</button>`);activeNativeModal='mount-guide';
+}
+
 render = function(focus = false) {
   originalRender(focus);
   if (nativeApp) {
-    $('.demo-label').textContent = 'ANDROID · 0.5';
+    $('.demo-label').textContent = 'ANDROID · 0.5.1 AIR TEST';
     const deviceStatus = heartStatus();
     if ($('.hero .pill')) $('.hero .pill').innerHTML = `${icon('heart')} ${escapeHTML(state.name)}的小世界`;
     if ($('.device-card .card-heading')) $('.device-card .card-heading').innerHTML = '<span>糖心 · 娃娃的心脏</span>';
@@ -68,14 +90,16 @@ function identity(welcome=false) {
 }
 
 showDevice = function() {
-  if(!nativeApp){originalDevice();return;}
+  if(!nativeApp){
+    modal('糖心，藏在娃娃里的小心脏',`<div class="device-large">${heartObject()}<h3><span data-i18n-user>${doll()}</span>的心脏</h3><p>目标方案：独立卫星定位，通过蓝牙把位置传给安卓App。</p><p class="notice-box">网页只演示连接状态和心跳动画，不会连接真实设备，也不会获取当前位置。</p><button class="primary full-width" data-action="heartbeat">${icon('heart')}感受一下心跳动画</button><button class="text-button" style="margin-top:17px" data-action="toggle-device">${state.connected?'模拟断开连接':'模拟连接心脏'}</button></div><div class="device-guides"><button type="button" class="outline-button" data-mobile="location-guide">位置来自哪里</button><button type="button" class="outline-button" data-mobile="mount-guide">怎么装到娃娃上</button></div>`);activeNativeModal='device';return;
+  }
   const connected=nativeDevice.status==='connected';
-  modal('糖心，藏在娃娃里的小心脏',`<div class="device-large">${heartObject()}<p>你选定的心形方案 · 尺寸需在装配后确认<br>独立卫星定位，通过蓝牙把当前位置传给手机</p></div><div id="ble-connection"></div><button class="primary full-width" data-mobile="scan">${icon('bluetooth')}扫描附近的蓝牙设备</button><div id="ble-results"></div><div class="notice-box">样机名称为 XinZai-Heart，请只连接你自己的设备。室内可能持续搜星；只有有效位置才会记录路线。糖心需要与手机保持蓝牙连接，断连期间不补传轨迹。</div><button class="outline-button full-width" style="margin-top:13px" data-mobile="haptic">${icon('heart')}感受手机上的心跳反馈</button>`);activeNativeModal='device';updateBleUI();
+  modal('糖心，藏在娃娃里的小心脏',`<div class="device-large">${heartObject()}<p>你选定的心形方案 · 尺寸需在装配后确认<br>独立卫星定位，通过蓝牙把当前位置传给手机</p></div><div id="ble-connection"></div><button class="primary full-width" data-mobile="scan">${icon('bluetooth')}扫描附近的蓝牙设备</button><div id="ble-results"></div><div class="notice-box">支持旧版糖心和已配置的新版蓝牙定位样机，请只连接你自己的设备。室内可能持续搜星；只有有效位置才会记录路线。糖心需要与手机保持蓝牙连接，断连期间不补传轨迹。</div><p class="device-source-note">连接设备只显示实时状态，主动开始旅程后才保存路线。糖心记录的是设备所在处，请固定到娃娃身上。</p><div class="device-guides"><button type="button" class="outline-button" data-mobile="location-guide">位置来自哪里</button><button type="button" class="outline-button" data-mobile="mount-guide">怎么装到娃娃上</button></div><button class="outline-button full-width" style="margin-top:13px" data-mobile="haptic">${icon('heart')}感受手机上的心跳反馈</button>`);activeNativeModal='device';updateBleUI();
 };
 function updateBleUI() {
   if(activeNativeModal!=='device'||!$('#ble-results'))return;
   const connected=nativeDevice.status==='connected', connecting=nativeDevice.status==='connecting';
-  $('#ble-connection').innerHTML=`<div class="ble-state">${escapeHTML(heartStatus())}${connected||connecting?`<br>${escapeHTML(nativeDevice.name||'设备')}`:''}${nativeDevice.trackSyncReady?`<br>参与定位卫星：${Number(nativeDevice.satellites)||0} 颗${nativeDevice.gnssStatus==='stale'?'（上次数据）':''}`:''}${nativeDevice.fix&&Number.isFinite(nativeDevice.lat)&&Number.isFinite(nativeDevice.lon)?`<br>纬度 ${nativeDevice.lat.toFixed(6)} · 经度 ${nativeDevice.lon.toFixed(6)}<br>HDOP ${Number(nativeDevice.hdop).toFixed(2)} · WGS84`:''}${nativeDevice.battery!==undefined?`<br>设备报告电量 ${nativeDevice.battery}%`:''}${connected||connecting?'<br><button class="text-button" data-mobile="disconnect">断开连接</button>':''}</div>`;
+  $('#ble-connection').innerHTML=`<div class="ble-state">${escapeHTML(heartStatus())}${connected||connecting?`<br>${escapeHTML(nativeDevice.name||'设备')}`:''}${nativeDevice.trackSyncReady?`<br>参与定位卫星：${Number(nativeDevice.satellites)||0} 颗${nativeDevice.gnssStatus==='stale'?'（上次数据）':''}`:''}${nativeDevice.fix&&Number.isFinite(nativeDevice.lat)&&Number.isFinite(nativeDevice.lon)?`<br>纬度 ${nativeDevice.lat.toFixed(6)} · 经度 ${nativeDevice.lon.toFixed(6)}<br>HDOP ${Number(nativeDevice.hdop).toFixed(2)} · WGS84`:''}${nativeDevice.battery!==undefined?`<br>设备报告电量 ${nativeDevice.battery}%`:nativeDevice.protocol==='AIR5101S_NMEA'?'<br>本款样机暂不报告电量':''}${connected||connecting?'<br><button class="text-button" data-mobile="disconnect">断开连接</button>':''}</div>`;
   const button=$('[data-mobile="scan"]');if(button){button.disabled=bleResults.scanning;button.innerHTML=bleResults.scanning?'正在扫描，约 10 秒…':`${icon('bluetooth')}扫描附近的蓝牙设备`;}
   $('#ble-results').innerHTML=`<p class="view-note">${escapeHTML(bleResults.error || (bleResults.scanning?'正在寻找附近的心跳…':bleResults.devices.length?`发现 ${bleResults.devices.length} 个 BLE 设备`:'打开糖心电源后，点击扫描。'))}</p>${bleResults.devices.map(device=>`<button class="device-row" data-mobile="connect" data-device="${escapeHTML(device.id)}">${icon('bluetooth')}<span>${escapeHTML(device.name)}<small>${escapeHTML(device.id)} · 信号 ${device.rssi} dBm</small></span>${icon('arrow')}</button>`).join('')}`;
 }
@@ -95,17 +119,21 @@ function routeSVG(track) {
 }
 function routePanel(track,controls=false) {
   const points=track.points||[];const last=points.at(-1);const stale=track.status==='recording'&&last&&Date.now()-last.time>60000;const freshness=last?`最后定位 ${new Date(last.time).toLocaleTimeString('zh-CN')}${stale?' · 位置已过期，正在等待新定位':''}`:'尚未收到有效位置';const span=points.length>1?Math.round((points.at(-1).time-points[0].time)/60000):0;
-  return `<div class="route-status"><i></i>${trackLabels[track.status]||'已保存的同行'} · ${track.source==='hardware'?'糖心卫星定位':'手机定位'}</div><div class="route-canvas">${routeSVG(track)}<p class="route-caption">路线形状示意 · WGS84 原始坐标 · 不是街道底图</p></div><div class="route-stats"><div><strong>${(distanceMeters(points)/1000).toFixed(2)}</strong><small>估算公里</small></div><div><strong>${points.length}</strong><small>位置点</small></div><div><strong>${span}</strong><small>首末点间隔 / 分钟</small></div></div><p class="view-note">${escapeHTML(freshness)}<br>${escapeHTML(track.error||track.quality||'尚无定位样本，不会生成虚构路线。')}</p>${controls?`<div class="modal-actions"><button class="outline-button" data-mobile="${track.status==='recording'?'pause':'resume'}">${track.status==='recording'?'暂停记录':'继续记录'}</button><button class="primary" data-mobile="finish">结束并写回忆</button></div><button class="text-button" style="margin-top:12px" data-mobile="export-route">${icon('download')}导出原始 GPX 路线</button>`:''}`;
+  const sourceLabel=track.source==='hardware'?'糖心卫星定位':track.source==='phone'?'手机定位':'来源未记录';
+  return `<div class="route-status"><i></i>${trackLabels[track.status]||'已保存的同行'} · ${sourceLabel}</div><p class="route-source-note">${escapeHTML(['hardware','phone'].includes(track.source)?positionSourceHelp(track.source):'这段旧路线没有保存位置来源，不能确定来自手机还是糖心设备。')}</p><div class="route-canvas">${routeSVG(track)}<p class="route-caption">路线形状示意 · WGS84 原始坐标 · 不是街道底图</p></div><div class="route-stats"><div><strong>${(distanceMeters(points)/1000).toFixed(2)}</strong><small>估算公里</small></div><div><strong>${points.length}</strong><small>位置点</small></div><div><strong>${span}</strong><small>首末点间隔 / 分钟</small></div></div><p class="view-note">${escapeHTML(freshness)}<br>${escapeHTML(track.error||track.quality||'尚无定位样本，不会生成虚构路线。')}</p>${controls?`<div class="modal-actions"><button class="outline-button" data-mobile="${track.status==='recording'?'pause':'resume'}">${track.status==='recording'?'暂停记录':'继续记录'}</button><button class="primary" data-mobile="finish">结束并写回忆</button></div><button class="text-button" style="margin-top:12px" data-mobile="export-route">${icon('download')}导出原始 GPX 路线</button>`:''}`;
 }
 journey = function() {
-  if(!nativeApp)return originalJourney();
+  if(!nativeApp)return originalJourney().replace('<div class="map-layout">',journeyLocationContext()+'<div class="map-layout">').replace('此地图是交互示意，标记不是实际坐标。正式版由手机定位记录地点，蓝牙心脏确认娃娃在身边。','手填地点不等于设备位置。这里的地图标记不是实际坐标；真实路线需在安卓App主动选择手机或糖心设备位置。');
   const recorded=scopedMemories().filter(m=>m.track?.points?.length);
-  return `${heading('每一程，都有你','带着糖心或手机，收藏一起走过的路。',`<button class="primary" data-action="trip">${icon('leaf')}${nativeTrack.id?'当前旅程':'一起出发'}</button>`)}<div id="native-route-panel">${nativeTrack.id?routePanel(nativeTrack,true):`<div class="route-canvas"><div class="route-empty">${icon('map')}<br>还没有进行中的旅程<br>点击「一起出发」，选择这次的位置来源。</div></div><p class="notice-box">位置只留在本机。开启通知权限后，可在通知栏查看状态和暂停。可选择糖心卫星定位或手机定位；糖心断连或无有效位置时保留路线缺口，不会补画。</p>`}</div><div class="section-title"><h2>我们走过的路</h2></div>${recorded.map(m=>`<button class="route-history full-width" data-mobile="saved-route" data-memory="${escapeHTML(m.id)}"><div style="text-align:left"><h4>${escapeHTML(m.title)}</h4><p>${escapeHTML(m.date)} · ${m.track.points.length} 个位置点</p></div>${icon('arrow')}</button>`).join('')||'<p class="view-note">完成旅程并保存回忆后，就能在这里重新翻开。</p>'}`;
+  return `${heading('每一程，都有你','带着糖心或手机，收藏一起走过的路。',`<button class="primary" data-action="trip">${icon('leaf')}${nativeTrack.id?'当前旅程':'一起出发'}</button>`)}${journeyLocationContext()}<div id="native-route-panel">${nativeTrack.id?routePanel(nativeTrack,true):`<div class="route-canvas"><div class="route-empty">${icon('map')}<br>还没有进行中的旅程<br>点击「一起出发」，选择这次的位置来源。</div></div><p class="notice-box">位置只留在本机。开启通知权限后，可在通知栏查看状态和暂停。可选择糖心卫星定位或手机定位；糖心断连或无有效位置时保留路线缺口，不会补画。</p>`}</div><div class="section-title"><h2>我们走过的路</h2></div>${recorded.map(m=>`<button class="route-history full-width" data-mobile="saved-route" data-memory="${escapeHTML(m.id)}"><div style="text-align:left"><h4>${escapeHTML(m.title)}</h4><p>${escapeHTML(m.date)} · ${m.track.points.length} 个位置点</p></div>${icon('arrow')}</button>`).join('')||'<p class="view-note">完成旅程并保存回忆后，就能在这里重新翻开。</p>'}`;
 };
 startTrip = function() {
-  if(!nativeApp){originalStartTrip();return;}
+  if(!nativeApp){
+    if(state.trip){go('journey');return;}
+    modal('今天，想一起去哪里？',`<p class="trip-companion"><span>本次同行的娃娃</span> · <span data-i18n-user>${doll()}</span></p><p class="notice-box" data-location-source="manual">网页版只保存你填写的地点，不会获取真实GPS；结束后可以选照片，存成这只娃娃的回忆。</p><form id="trip-form"><label class="form-field">今天的目的地<input name="place" required maxlength="50" placeholder="例如：梧桐街角的咖啡馆"></label><p class="view-note">${positionSourceHelp('manual')}</p><button class="primary full-width" type="submit" style="margin-top:18px">${icon('leaf')}出发，把今天变成回忆</button></form><button type="button" class="text-button" data-mobile="location-guide">位置来自哪里</button>`);activeNativeModal='trip';return;
+  }
   if(nativeTrack.id){go('journey');return;}
-  modal('带上我，一起出发吧',`<p>选好这次的位置来源，一起收藏沿途的小事。</p><form id="native-trip-form"><label class="form-field">今天想去哪里<input name="place" required maxlength="50" placeholder="例如：河边散步、演唱会"></label><label class="form-field">位置来自<select name="source"><option value="hardware" ${nativeDevice.trackSyncReady?'selected':'disabled'}>糖心卫星定位${nativeDevice.trackSyncReady?'':'（请先连接糖心）'}</option><option value="phone" ${nativeDevice.trackSyncReady?'':'selected'}>手机定位</option></select></label><ul class="permission-list"><li>糖心需要与手机保持蓝牙连接，室内可能无法定位。</li><li>无有效位置时等待；断连期间留下路线缺口。</li><li>开启通知权限后可在通知栏暂停，也可随时回到 App 暂停。</li><li>关闭 App、断电或系统限制可能中断记录。</li></ul><label class="privacy-check"><input type="checkbox" required>我同意记录本次旅程的位置，随时可以结束。</label><button class="primary full-width" style="margin-top:18px" type="submit">${icon('leaf')}开始这段同行</button></form>`);activeNativeModal='trip';
+  modal('带上我，一起出发吧',`<p class="trip-companion"><span>本次同行的娃娃</span> · <span data-i18n-user>${doll()}</span></p><p>选好这次的位置来源，一起收藏沿途的小事。</p><form id="native-trip-form"><label class="form-field">今天想去哪里<input name="place" required maxlength="50" placeholder="例如：河边散步、演唱会"></label><label class="form-field">位置来自<select name="source"><option value="hardware" ${nativeDevice.trackSyncReady?'selected':'disabled'}>糖心卫星定位${nativeDevice.trackSyncReady?'':'（请先连接糖心）'}</option><option value="phone" ${nativeDevice.trackSyncReady?'':'selected'}>手机定位</option></select></label><p id="trip-source-help" class="notice-box">${positionSourceHelp(nativeDevice.trackSyncReady?'hardware':'phone')}</p><ul class="permission-list"><li>点击开始后才保存路线；地点名称是你填写的备注。</li><li>糖心需要与手机保持蓝牙连接，室内可能无法定位。</li><li>无有效位置时等待；断连期间留下路线缺口。</li><li>开启通知权限后可在通知栏暂停，也可随时回到 App 暂停。</li><li>关闭 App、断电或系统限制可能中断记录。</li></ul><label class="privacy-check"><input type="checkbox" required>我同意记录本次旅程的位置，随时可以结束。</label><button class="primary full-width" style="margin-top:18px" type="submit">${icon('leaf')}开始这段同行</button></form><p class="view-note">结束后把路线与自己选好的照片一起存成回忆；不会自动扫描相册。</p>`);activeNativeModal='trip';
 };
 async function refreshNative() {
   if(!nativeApp)return;
@@ -130,7 +158,9 @@ document.addEventListener('click', async event => {
   const target=event.target.closest('[data-mobile]');if(!target)return;
   try{switch(target.dataset.mobile){
     case'passport':passport();break;case'passport-record':newMemory();break;case'identity':identity();break;
-    case'privacy':modal('位置，始终由你决定',`<p>回忆与位置保存在${nativeApp?'手机 App 私有目录':'当前浏览器'}。默认只保存在本机；只有主动开启云同步后才会上传到你配置的服务。</p><ul class="permission-list"><li>只有主动开始旅程后才保存所选来源的路线。连接糖心时会显示实时位置状态。</li><li>暂停后的间隙不会连成一条虚构路线。</li><li>照片卡片不包含原始轨迹坐标。</li><li>GPX 和备份文件可能含精确位置，请自行保管。</li><li>删除后照片与路线会进入回收站；永久删除或卸载 App 会移除相应本机数据。</li></ul>${nativeApp?'<button class="outline-button full-width" data-mobile="notifications">开启旅程状态通知</button>':''}<p class="notice-box">暂未接入地图厂商 SDK，因此没有街道底图、地址搜索和坐标转换。轨迹形状直接由采集的 WGS84 点绘制。</p>`);activeNativeModal='privacy';break;
+    case'location-guide':locationGuide();break;
+    case'mount-guide':mountGuide();break;
+    case'privacy':modal('位置，始终由你决定',`<p>回忆与位置保存在${nativeApp?'手机 App 私有目录':'当前浏览器'}。默认只保存在本机；只有主动开启云同步后才会上传到你配置的服务。</p><div class="source-summary"><p><strong>手填地点</strong>是你确认的文字。</p><p><strong>手机位置</strong>记录手机走过的路。</p><p><strong>糖心设备位置</strong>记录设备走过的路；离开娃娃后，不代表娃娃所在处。</p></div><button type="button" class="outline-button full-width" data-mobile="location-guide">位置来自哪里</button><ul class="permission-list"><li>只有主动开始旅程后才保存所选来源的路线。连接糖心时会显示实时位置状态。</li><li>暂停后的间隙不会连成一条虚构路线。</li><li>照片卡片不包含原始轨迹坐标。</li><li>GPX 和备份文件可能含精确位置，请自行保管。</li><li>删除后照片与路线会进入回收站；永久删除或卸载 App 会移除相应本机数据。</li></ul>${nativeApp?'<button class="outline-button full-width" data-mobile="notifications">开启旅程状态通知</button>':''}<p class="notice-box">暂未接入地图厂商 SDK，因此没有街道底图、地址搜索和坐标转换。轨迹形状直接由采集的 WGS84 点绘制。</p>`);activeNativeModal='privacy';break;
     case'notifications':await requestNative('notificationPermission');toast('通知权限已开启');break;
     case'scan':bleResults={devices:[],scanning:true};updateBleUI();await requestNative('bleScan');break;
     case'connect':await requestNative('bleConnect',{device:target.dataset.device});break;
@@ -143,6 +173,11 @@ document.addEventListener('click', async event => {
     case'saved-route':{const m=state.memories.find(m=>m.id===target.dataset.memory);if(!m?.track)break;modal('我们一起走过的路',`${routePanel(m.track)}<button class="primary full-width" data-mobile="export-saved-route" data-memory="${escapeHTML(m.id)}">${icon('download')}导出 GPX 路线</button><p class="view-note">导出文件含精确坐标。此页面不是在线地图。</p>`);activeNativeModal='route';break;}
     case'export-saved-route':await exportRoute(state.memories.find(m=>m.id===target.dataset.memory)?.track);break;
   }}catch(error){if(target.dataset.mobile==='scan'){bleResults.scanning=false;bleResults.error=error.message;updateBleUI();}toast(error.message);}finally{trackBusy=false;}
+});
+document.addEventListener('change',event=>{
+  if(event.target.matches('#native-trip-form select[name="source"]')){
+    const help=$('#trip-source-help');if(help)help.textContent=positionSourceHelp(event.target.value);
+  }
 });
 document.addEventListener('submit',async event=>{
   const form=event.target;if(!['identity-form','native-trip-form'].includes(form.id))return;event.preventDefault();

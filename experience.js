@@ -2,10 +2,29 @@
 (() => {
   const C=MemoryCore;
   state.trash=Array.isArray(state.trash)?state.trash:[];
-  let calendarMonth=C.localDate().slice(0,7), cityFilter='', moodFilter='';
+  let calendarMonth=C.localDate().slice(0,7), cityFilter='', moodFilter='', dateFilter='';
   let draftTimer, editorBaseline='', photoVersion=0, pendingImport=null, exporting=false, uploadedPhotos=[],photoBusy=false;
   const baseRender=render, baseEditor=newMemory, baseOpen=openMemory, baseClose=closeModal;
   const uid=()=>`m-${Date.now()}-${crypto.randomUUID().slice(0,8)}`;
+  function suggestedTitle(fields) {
+    const place=String(fields.place||'').trim();
+    return (I18n.language()==='en'?(place?`A little outing · ${place}`:`Little moments · ${fields.date}`):(place?`在${place}的小小同行`:`${fields.date} 的小小日常`)).slice(0,40);
+  }
+  function paintCompanion() {
+    const form=$('#memory-form'),slot=$('#editor-companion');if(!form||!slot)return;
+    const current=state.dolls.find(d=>d.id===form.elements.dollId.value);
+    slot.innerHTML=`<img src="assets/doll-hero.png" alt=""><div><span>这次和谁留下回忆</span><strong data-i18n-user>${escapeHTML(current?.name||'')}</strong></div><small>可以在下方换一只娃</small>`;
+  }
+  function paintPlaceOrigin() {
+    const form=$('#memory-form'),slot=$('#memory-place-origin');if(!form||!slot)return;
+    slot.textContent=form.elements.place.value.trim()?'手填地点 · 是你写下的地点昵称，不是设备自动定位。':'地点选填 · 你可以手动写下地点昵称。';
+  }
+  function locationSummary(memory) {
+    const source=memory.track?.source;
+    const label=source==='hardware'?'糖心设备位置':source==='phone'?'手机位置':memory.track?'来源未注明的路线':'未附带定位路线';
+    const note=source==='hardware'?'路线来自糖心所在位置。糖心和娃分开时，不能据此判断娃的位置。':source==='phone'?'路线来自当时随身手机的位置，不表示娃娃被独立定位。':memory.track?'这条历史路线没有注明位置来源，不把它标为设备定位。':'这份回忆没有附带自动位置记录，填写地点也不会生成定位路线。';
+    return `<section id="memory-location-source" class="memory-location-source"><strong>${label}</strong>${memory.place?`<p>手填地点：<span data-i18n-user>${escapeHTML(memory.place)}</span>${memory.city?` · <span data-i18n-user>${escapeHTML(memory.city)}</span>`:''}</p>`:''}<details><summary>了解位置来源</summary><p>${note}</p><small>${memory.place?'手填地点昵称可编辑；照片在保存时与这只娃的回忆关联。':'地点昵称未填写；照片与保存时选择的娃关联。'}</small><small>这里的地点供你回看；导出照片卡片仍按隐藏地点设置。</small></details></section>`;
+  }
   function commit(change) {
     const old=JSON.parse(JSON.stringify(state));
     change();
@@ -33,14 +52,18 @@
     uploadedPhotos=[...(existing?.photos||(uploadedPhoto?[uploadedPhoto]:[]))];photoBusy=false;
     $('#photo-input').multiple=true;
     form.insertAdjacentHTML('afterbegin',`<label class="form-field">这段回忆属于<select name="dollId">${state.dolls.map(d=>`<option value="${escapeHTML(d.id)}" ${(existing?.dollId||state.activeDollId)===d.id?'selected':''}>${escapeHTML(d.name)}${d.archived?'（已归档）':''}</option>`).join('')}</select></label>`);
+    form.insertAdjacentHTML('afterbegin','<div id="editor-companion" class="editor-companion"></div>');
     form.elements.title.required=false;
+    form.elements.title.parentElement.firstChild.textContent='标题 · 选填';
     form.elements.title.placeholder='可以留空，我们会为这一天起个名字';
+    form.elements.title.parentElement.insertAdjacentHTML('afterend','<div class="title-assist"><button type="button" class="text-button" data-experience="suggest-title">帮我想个标题</button><small>本地文字建议，不上传照片；也可以直接留空保存。</small></div>');
+    form.elements.place.parentElement.insertAdjacentHTML('afterend','<p id="memory-place-origin" class="view-note" aria-live="polite"></p>');
     form.elements.date.min='1900-01-01';form.elements.date.max=C.localDate();
     form.insertAdjacentHTML('afterbegin','<p id="draft-status" class="draft-status" role="status">边写边存草稿，不必一次写完。</p>');
     $('#upload-preview').parentElement.insertAdjacentHTML('afterend','<p class="view-note">最多 9 张；第一张是封面。照片会压缩保存，原图不受影响。</p><div id="photo-gallery" class="photo-editor-grid"></div>');
     form.insertAdjacentHTML('beforeend','<label class="privacy-check"><input name="makeCard" type="checkbox">保存后直接制作回忆卡</label>');
     form.elements.note.placeholder='今天有什么想记住的小事？一句话也很好。';
-    paintPhoto();editorBaseline=JSON.stringify(formSnapshot(form));
+    paintCompanion();paintPlaceOrigin();paintPhoto();editorBaseline=JSON.stringify(formSnapshot(form));
   }
   newMemory=function(existing=null,tripDraft=false) {
     if(state.draft) {
@@ -62,6 +85,7 @@
     }
     form.elements.makeCard.checked=draft.fields?.makeCard==='on';
     uploadedPhotos=[...(draft.photos||(draft.image?[draft.image]:[]))];uploadedPhoto=uploadedPhotos[0]||'';if(draft.dollId)form.elements.dollId.value=draft.dollId;paintPhoto();
+    paintCompanion();paintPlaceOrigin();
     editorBaseline=JSON.stringify(formSnapshot(form));
     $('#draft-status').textContent='已恢复上次草稿，继续写就好';
   }
@@ -71,8 +95,8 @@
     if(page==='home'||page==='profile')render();
   };
   $('#modal').addEventListener('cancel',event=>{event.preventDefault();closeModal();});
-  document.addEventListener('input',event=>{if(event.target.closest('#memory-form')){clearTimeout(draftTimer);draftTimer=setTimeout(persistDraft,450);}});
-  document.addEventListener('change',event=>{if(event.target.closest('#memory-form')&&event.target.id!=='photo-input')persistDraft();});
+  document.addEventListener('input',event=>{if(event.target.closest('#memory-form')){if(event.target.name==='place')paintPlaceOrigin();clearTimeout(draftTimer);draftTimer=setTimeout(persistDraft,450);}});
+  document.addEventListener('change',event=>{if(event.target.closest('#memory-form')&&event.target.id!=='photo-input'){if(event.target.name==='dollId')paintCompanion();persistDraft();}});
   window.addEventListener('pagehide',persistDraft);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)persistDraft();});
   function paintPhoto() {
@@ -102,12 +126,23 @@
   };
   document.addEventListener('change',event=>{if(event.target.id==='photo-input'){event.stopImmediatePropagation();loadPhoto([...event.target.files]);event.target.value='';}},true);
   function memoryResults() {
-    const shown=C.filter(scopedMemories(),{query,mode:memoryMode,city:cityFilter,mood:moodFilter});
-    return `<p class="results-count" role="status">找到 ${shown.length} 份回忆</p>${memoryMode==='calendar'?calendar(shown):shown.length?`<div class="memory-grid">${shown.map(memoryCard).join('')}</div>`:`<div class="empty-state"><p>${state.memories.length?'这一页还没有匹配的回忆，试试其他筛选。':'第一份回忆，等你来写。'}</p><button class="outline-button" data-experience="clear-filters">清除筛选</button><button class="primary" data-action="new">留下一个瞬间</button></div>`}`;
+    let shown=C.filter(scopedMemories(),{query,mode:memoryMode,city:cityFilter,mood:moodFilter}).filter(m=>!dateFilter||m.date===dateFilter);
+    if(memoryMode==='calendar')shown=shown.filter(m=>m.date.startsWith(calendarMonth));
+    const chips=[];
+    const chip=(label,value,action)=>`<button class="filter-chip" data-experience="${action}" aria-label="清除${label}筛选"><span>${label}</span><b data-i18n-user>${escapeHTML(value)}</b><span aria-hidden="true">×</span></button>`;
+    if(dateFilter)chips.push(chip('日期',dateFilter,'clear-date'));
+    if(cityFilter)chips.push(chip('城市',cityFilter,'clear-city'));
+    if(moodFilter)chips.push(chip('心情',moodFilter,'clear-mood'));
+    if(query)chips.push(chip('搜索',query,'clear-query'));
+    const modes={favorites:'珍藏',photos:'照片',out:'出门',calendar:'日历'};
+    if(modes[memoryMode])chips.push(`<button class="filter-chip" data-experience="clear-mode"><span>${modes[memoryMode]}</span>${memoryMode==='calendar'?`<b>${escapeHTML(calendarMonth)}</b>`:''}<span aria-hidden="true">×</span></button>`);
+    const filters=`<div id="active-filters" class="active-filters" aria-label="当前筛选条件"><span>${chips.length?'同时筛选':'当前：全部回忆'}</span>${chips.join('')}</div>`;
+    const empty=`<div class="empty-state memory-empty"><p>${scopedMemories().length?'没有同时符合当前筛选条件的回忆。日期、城市、心情和搜索会一起生效。':'这只娃的第一份回忆，等你来写。'}</p><div>${dateFilter?'<button class="outline-button" data-experience="reset-date-filter">清除日期</button>':''}<button class="outline-button" data-experience="reset-all-filters">清除全部筛选</button><button class="primary" data-action="new">留下一个瞬间</button></div></div>`;
+    return `${filters}<p class="results-count" role="status">找到 ${shown.length} 份回忆</p>${memoryMode==='calendar'?calendar(shown)+(shown.length?'':empty):shown.length?`<div class="memory-grid">${shown.map(memoryCard).join('')}</div>`:empty}`;
   }
   memories=function() {
     const choices=[['all','全部'],['favorites','珍藏'],['photos','照片'],['out','出门'],['calendar','日历']];
-    return `${heading('把日子，装进回忆里','想起一个城市、一种心情，就能找到那一天。',`<button class="primary" data-action="new">${icon('plus')}留下一个瞬间</button>`)}<div class="toolbar memory-toolbar"><div class="segmented" aria-label="回忆筛选">${choices.map(([key,label])=>`<button data-action="filter" data-filter="${key}" class="${memoryMode===key?'active':''}" aria-pressed="${memoryMode===key}">${label}</button>`).join('')}</div><input class="search-field" id="memory-search" type="search" value="${escapeHTML(query)}" placeholder="搜索城市、心情、地点或故事" aria-label="搜索回忆"></div><div class="memory-facets"><label>城市<select id="city-filter"><option value="">全部城市</option>${[...new Set(scopedMemories().map(m=>m.city).filter(Boolean))].sort().map(city=>`<option ${cityFilter===city?'selected':''}>${escapeHTML(city)}</option>`).join('')}</select></label><label>心情<select id="mood-filter"><option value="">全部心情</option>${['平静','开心','被治愈','有点累','小激动'].map(m=>`<option ${moodFilter===m?'selected':''}>${m}</option>`).join('')}</select></label><button class="text-button" data-experience="clear-filters">重置</button></div><div id="memory-results">${memoryResults()}</div><p class="view-note">${icon('shield')} 回忆留在${nativeApp?'本机 App':'当前浏览器'}，不会自动公开。</p>`;
+    return `${heading('把日子，装进回忆里','想起一个城市、一种心情，就能找到那一天。',`<button class="primary" data-action="new">${icon('plus')}留下一个瞬间</button>`)}<div class="toolbar memory-toolbar"><div class="segmented" aria-label="回忆筛选">${choices.map(([key,label])=>`<button data-action="filter" data-filter="${key}" class="${memoryMode===key?'active':''}" aria-pressed="${memoryMode===key}">${label}</button>`).join('')}</div><input class="search-field" id="memory-search" type="search" value="${escapeHTML(query)}" placeholder="搜索城市、心情、地点或故事" aria-label="搜索回忆"></div><div class="memory-facets"><label>城市<select id="city-filter"><option value="">全部城市</option>${[...new Set([...scopedMemories().map(m=>m.city),cityFilter].filter(Boolean))].sort().map(city=>`<option ${cityFilter===city?'selected':''}>${escapeHTML(city)}</option>`).join('')}</select></label><label>日期<input id="memory-date" aria-label="筛选日期" type="date" min="1900-01-01" max="${C.localDate()}" value="${escapeHTML(dateFilter)}"></label><label>心情<select id="mood-filter"><option value="">全部心情</option>${['平静','开心','被治愈','有点累','小激动'].map(m=>`<option ${moodFilter===m?'selected':''}>${m}</option>`).join('')}</select></label><button class="text-button" data-experience="clear-filters">清除全部筛选</button></div><div id="memory-results">${memoryResults()}</div><p class="view-note">${icon('shield')} 回忆留在${nativeApp?'本机 App':'当前浏览器'}，不会自动公开。</p>`;
   };
   calendar=function(items) {
     const [y,m]=calendarMonth.split('-').map(Number),days=new Date(y,m,0).getDate(),offset=(new Date(y,m-1,1).getDay()+6)%7;
@@ -127,6 +162,8 @@
       if(check.checked&&m.place)$('.card-preview').insertAdjacentHTML('beforeend',`<p class="share-location-preview">${icon('pin')}${escapeHTML(m.place)}</p>`);
     });
     if(check?.checked)check.dispatchEvent(new Event('change'));
+    $('.card-preview').insertAdjacentHTML('beforebegin',locationSummary(m));
+    $('.modal-body').insertAdjacentHTML('beforeend',`<button class="outline-button full-width" data-experience="another-memory" data-id="${escapeHTML(m.id)}">继续为这只娃加回忆</button>`);
     $('.modal-body').insertAdjacentHTML('beforeend','<p class="view-note">分享前请检查照片和文字：隐藏地点开关只控制地点栏，不会自动遮挡照片里的地址或正文。</p>');
   };
   function companionLetter() {
@@ -188,7 +225,7 @@
       if(!commit(()=>{state.memories=result.memories;if(result.dolls.length)state.dolls=result.dolls;MemoryCore.migrate(state);}))return;
       summary=`新增 ${result.added} 份，跳过 ${result.skipped} 份重复回忆${result.conflicts?`，保留 ${result.conflicts} 份冲突副本`:''}`;
     }
-    pendingImport=null;cityFilter='';moodFilter='';query='';memoryMode='all';closeModal();go('memories');toast(summary);
+    pendingImport=null;cityFilter='';moodFilter='';dateFilter='';query='';memoryMode='all';closeModal();go('memories');toast(summary);
   }
   document.addEventListener('submit',async event=>{
     const form=event.target;
@@ -199,13 +236,17 @@
       if(photoBusy){toast('照片还在处理中，请稍等');return;}
       if(!state.dolls.some(d=>d.id===fields.dollId)){toast('请选择这段回忆的娃娃');return;}
       if(!C.validDate(fields.date)||fields.date>C.localDate()){toast('请选择有效日期，回忆不能晚于今天');return;}
-      if(!fields.title.trim()&&!fields.note.trim()&&!uploadedPhoto){toast('选一张照片，或写下标题、小事中的任意一项就好');return;}
       const existing=state.memories.find(m=>m.id===form.dataset.id);
+      const attachedTrack=form.dataset.trip==='true'?(window.xinzaiPendingTrack||null):(existing?.track||null);
+      if(!fields.title.trim()&&!fields.note.trim()&&!uploadedPhoto&&!fields.place.trim()&&!attachedTrack?.points?.length){toast('选一张照片、写个地点或记一句小事就好');return;}
       if(!existing&&state.memories.length+state.trash.length>=500){toast('最多保存 500 份回忆，请先导出备份并整理');return;}
-      const m={id:existing?.id||uid(),dollId:fields.dollId,photos:[...uploadedPhotos],title:fields.title.trim()||(I18n.language()==='en'?`Little moments · ${fields.date}`:`${fields.date} 的小小日常`),date:fields.date,place:fields.place.trim(),tag:fields.tag,note:fields.note.trim(),image:uploadedPhoto,city:fields.city.trim(),mood:fields.mood,template:fields.template||'cream',favorite:!!existing?.favorite,track:form.dataset.trip==='true'?(window.xinzaiPendingTrack||null):(existing?.track||null)};
+      const m={id:existing?.id||uid(),dollId:fields.dollId,photos:[...uploadedPhotos],title:fields.title.trim()||suggestedTitle(fields),date:fields.date,place:fields.place.trim(),tag:fields.tag,note:fields.note.trim(),image:uploadedPhoto,city:fields.city.trim(),mood:fields.mood,template:fields.template||'cream',favorite:!!existing?.favorite,track:attachedTrack};
       if(!commit(()=>{state.memories=C.sorted([...state.memories.filter(x=>x.id!==m.id),m]);state.draft=null;if(!state.dolls.find(d=>d.id===m.dollId)?.archived)Library.activate(m.dollId);if(form.dataset.trip==='true')state.trip=null;}))return;
-      form.dataset.committed='true';window.xinzaiPendingTrack=null;closeModal();query='';cityFilter='';moodFilter='';memoryMode='all';go('memories');
-      toast('收好啦，又多了一段我们的故事 ♡');if(fields.makeCard==='on')openMemory(m.id);
+      form.dataset.committed='true';window.xinzaiPendingTrack=null;closeModal();query='';cityFilter='';moodFilter='';dateFilter='';memoryMode='all';go('memories');
+      openMemory(m.id);
+      $('.modal-body').insertAdjacentHTML('afterbegin','<p id="saved-memory-status" class="saved-memory-status" role="status">已收好这份回忆，照片、地点和娃娃都在这一页。</p>');
+      if(fields.makeCard==='on')$('.card-preview')?.scrollIntoView({block:'nearest'});
+      toast('收好啦，又多了一段我们的故事 ♡');
     }else{
       if(nativeTrack.id||state.trip||state.draft){toast('请先保存旅程和草稿，再导入备份');return;}
       const file=$('#restore-file').files[0],submit=form.querySelector('button');submit.disabled=true;
@@ -221,8 +262,12 @@
   document.addEventListener('change',event=>{
     if(event.target.id==='city-filter'){cityFilter=event.target.value;$('#memory-results').innerHTML=memoryResults();}
     if(event.target.id==='mood-filter'){moodFilter=event.target.value;$('#memory-results').innerHTML=memoryResults();}
+    if(event.target.id==='memory-date'){dateFilter=C.validDate(event.target.value)?event.target.value:'';$('#memory-results').innerHTML=memoryResults();}
     if(event.target.id==='calendar-month'&&/^\d{4}-\d{2}$/.test(event.target.value)&&C.validDate(event.target.value+'-01')){calendarMonth=event.target.value;$('#memory-results').innerHTML=memoryResults();}
   });
+  document.addEventListener('input',event=>{
+    if(event.target.id==='memory-search'){event.stopImmediatePropagation();query=event.target.value;$('#memory-results').innerHTML=memoryResults();}
+  },true);
   // Capture before the original handlers so destructive actions use the new recovery flow.
   document.addEventListener('click',event=>{
     const target=event.target.closest('[data-experience],[data-action="delete"],[data-action="confirm-delete"],[data-action="toggle-quiet"]');
@@ -234,8 +279,15 @@
       case 'resume-draft':resumeDraft();break;
       case 'discard-draft':if(commit(()=>{state.draft=null;})){closeModal();toast('草稿已舍弃，可以开始新的记录');}break;
       case 'favorite':if(commit(()=>{const m=state.memories.find(m=>m.id===id);m.favorite=!m.favorite;})){render();openMemory(id);}break;
-      case 'clear-filters':cityFilter='';moodFilter='';query='';memoryMode='all';render();break;
-      case 'month-review':cityFilter='';moodFilter='';query=C.localDate().slice(0,7);memoryMode='all';go('memories');break;
+      case 'clear-filters':case 'reset-all-filters':cityFilter='';moodFilter='';dateFilter='';query='';memoryMode='all';render();break;
+      case 'clear-date':case 'reset-date-filter':dateFilter='';render();break;
+      case 'clear-city':cityFilter='';render();break;
+      case 'clear-mood':moodFilter='';render();break;
+      case 'clear-query':query='';render();break;
+      case 'clear-mode':memoryMode='all';render();break;
+      case 'suggest-title':{const form=$('#memory-form');if(!form)break;if(form.elements.title.value.trim()){toast('先保留你写下的标题，清空后可以重新建议');break;}form.elements.title.value=suggestedTitle(Object.fromEntries(new FormData(form)));persistDraft();toast('已生成本地标题建议，可以继续改');break;}
+      case 'another-memory':{const memory=state.memories.find(m=>m.id===id);closeModal();newMemory();const form=$('#memory-form');if(form&&memory){form.elements.dollId.value=memory.dollId;paintCompanion();}break;}
+      case 'month-review':cityFilter='';moodFilter='';dateFilter='';query=C.localDate().slice(0,7);memoryMode='all';go('memories');break;
       case 'discard-trip':modal('舍弃未保存的旅程？','<p>只移除当前未保存的路线，已有回忆不受影响。此操作不能撤销。</p><div class="modal-actions"><button class="outline-button" data-action="close">保留旅程</button><button class="primary" data-experience="discard-trip-confirm">确认舍弃</button></div>');break;
       case 'discard-trip-confirm':{
         if(state.draft?.trip){toast('这段旅程还有回忆草稿，请先保存或舍弃草稿');break;}
@@ -246,7 +298,7 @@
       case 'month-prev':case 'month-next':{const [y,m]=calendarMonth.split('-').map(Number);const d=new Date(y,m-1+(action==='month-prev'?-1:1),1);if(d.getFullYear()<1900||d.getFullYear()>2199)break;calendarMonth=C.localDate(d).slice(0,7);$('#memory-results').innerHTML=memoryResults();break;}
       case 'calendar-day':{
         const date=target.dataset.date,items=C.filter(scopedMemories(),{query,city:cityFilter,mood:moodFilter}).filter(m=>m.date===date);
-        if(items.length){query=date;memoryMode='all';render();}
+        if(items.length){dateFilter=date;memoryMode='all';render();}
         else {newMemory();if($('#memory-form')){$('#memory-form').elements.date.value=date;persistDraft();}}break;
       }
       case 'toggle-quiet':if(commit(()=>{state.quiet=!state.quiet;})){render();toast(state.quiet?'安静陪着你，不显示记录邀请':'首页会出现轻轻的记录邀请');}break;

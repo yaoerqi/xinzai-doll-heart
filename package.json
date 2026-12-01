@@ -1,7 +1,7 @@
 {
   "name": "xinzai-doll-heart",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "心仔 · 娃娃心脏 Android App 与网页设计预览",
   "scripts": {
     "start": "node server.cjs",

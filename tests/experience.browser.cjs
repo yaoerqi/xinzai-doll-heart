@@ -7,6 +7,12 @@ const path=require('node:path');
  const browser=await chromium.launch({headless:true,channel:'msedge'});
  const context=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
  const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ async function closeSavedDetail(){
+  // Every successful save now opens its own detail, even when makeCard is unchecked.
+  await page.locator('#saved-memory-status').waitFor();
+  await page.locator('.album-owner').waitFor();
+  await page.locator('#modal [data-action="close"]').first().click();
+ }
  const base='http://127.0.0.1:4173';
  const old={id:'old',title:'去年一起看海',date:'2025-10-04',place:'海边',tag:'一起出门',note:'海风',image:'',city:'青岛',mood:'开心',template:'cream'};
  await page.goto(base);
@@ -30,17 +36,19 @@ const path=require('node:path');
  await page.locator('[data-action="edit"]').click();
  await page.locator('[name="title"]').fill('蛋糕日');
  await page.locator('#memory-form [type="submit"]').click();
+ await closeSavedDetail();
  await page.locator('[data-filter="favorites"]').click();assert.equal(await page.locator('.memory-card').count(),1);
  await page.locator('.memory-card').click();assert.equal(await page.locator('[data-experience="favorite"]').getAttribute('aria-pressed'),'true');
  await page.locator('[data-action="delete"]').click();await page.locator('[data-action="confirm-delete"]').click();
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('xinzai-v1')).trash.length),1);
  await page.locator('#navigation [data-page="profile"]').click();await page.locator('[data-experience="trash"]').click();await page.locator('[data-experience="recover"]').click();await page.locator('[data-action="close"]').click();
- await page.locator('#navigation [data-page="memories"]').click();await page.locator('[data-experience="clear-filters"]').click();
+ await page.locator('#navigation [data-page="memories"]').click();await page.locator('[data-experience="clear-filters"]').first().click();
  await page.locator('#memory-search').fill('杭州');assert.equal(await page.locator('.memory-card').count(),1);
- await page.locator('[data-experience="clear-filters"]').click();await page.locator('[data-filter="calendar"]').click();await page.locator('#calendar-month').fill('2024-02');
+ await page.locator('[data-experience="clear-filters"]').first().click();await page.locator('[data-filter="calendar"]').click();await page.locator('#calendar-month').fill('2024-02');
  assert.equal(await page.locator('[data-date="2024-02-29"]').count(),1);
  await page.locator('[data-date="2024-02-29"]').click();assert.equal(await page.locator('[name="date"]').inputValue(),'2024-02-29');
  await page.locator('[name="note"]').fill('补记闰日');await page.locator('#memory-form [type="submit"]').click();
+ await closeSavedDetail();
  await page.locator('#navigation [data-page="profile"]').click();
  // Export is re-importable; repeated merge must not duplicate existing memories.
  const downloadPromise=page.waitForEvent('download');await page.locator('[data-action="backup"]').click();const download=await downloadPromise;
@@ -60,6 +68,7 @@ const path=require('node:path');
  assert.equal(await page.evaluate(()=>state.memories.length),4);
  await page.evaluate(()=>{XinZaiStorage.setItem=window.originalSet;});
  await page.locator('#memory-form [type="submit"]').click();
+ await closeSavedDetail();
  // Photos can be selected, autosaved and exported as a readable PNG.
  await page.locator('[data-action="new"]').first().click();await page.locator('#photo-input').setInputFiles('assets/doll-cafe.png');
  await page.waitForFunction(()=>document.querySelector('#memory-form [type="submit"]')?.disabled===false&&!!document.querySelector('#upload-preview img'));
